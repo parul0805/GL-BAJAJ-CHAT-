@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GLBIMR Smart Assistant – AI Admission Counsellor & Booking Portal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar for chat area */
+        .chat-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .chat-scroll::-webkit-scrollbar-thumb {
+            background-color: rgba(156, 163, 175, 0.5);
+            border-radius: 20px;
+        }
+        /* Message entrance animation */
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .msg-animate {
+            animation: fadeSlideUp 0.28s ease-out forwards;
+        }
+        /* Typing indicator dots */
+        .typing-dot {
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- Top Institute Navigation Bar -->
+    <header class="bg-gradient-to-r from-blue-950 via-blue-900 to-indigo-950 text-white shadow-md z-20 shrink-0">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500 text-blue-950 flex items-center justify-center font-bold text-lg shadow-inner">
+                    GL
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <h1 class="font-bold text-base sm:text-lg tracking-tight">GLBIMR Smart Assistant</h1>
+                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span> Online
+                        </span>
+                    </div>
+                    <p class="text-xs text-blue-200 hidden sm:block">GL Bajaj Institute of Management & Research, Greater Noida</p>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-2">
+                <!-- Toggle My Appointments Drawer/Modal -->
+                <button onclick="openBookingsModal()" class="flex items-center space-x-1.5 bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-xl transition border border-white/15">
+                    <i class="fa-regular fa-calendar-check text-amber-400"></i>
+                    <span>My Bookings</span>
+                    <span id="bookingBadge" class="bg-amber-500 text-blue-950 text-xs font-bold px-1.5 py-0.2 rounded-full">0</span>
+                </button>
+                <!-- Reset Chat Button -->
+                <button onclick="resetConversation()" title="Restart Conversation" class="p-2 bg-white/10 hover:bg-white/20 rounded-xl text-blue-100 hover:text-white transition">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout Container -->
+    <div class="flex-1 max-w-7xl w-full mx-auto flex overflow-hidden p-0 sm:p-4 gap-4">
+
+        <!-- Left Sidebar: Quick Actions & Institute Info (Hidden on small mobile, accessible via drawer/menu) -->
+        <aside class="hidden lg:flex flex-col w-80 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden shrink-0">
+            <div class="p-4 bg-slate-50 border-b border-slate-200/80">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Quick Action Menu</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Select a topic for instant official guidance</p>
+            </div>
+            <div class="flex-1 overflow-y-auto p-3 space-y-1.5 chat-scroll" id="sidebarQuickActions">
+                <!-- Populated dynamically by JS -->
+            </div>
+            <div class="p-4 bg-blue-50/70 border-t border-blue-100 text-xs text-slate-600 space-y-1.5">
+                <div class="font-semibold text-blue-950 flex items-center gap-1.5">
+                    <i class="fa-solid fa-shield-halved text-blue-700"></i> Official Approvals
+                </div>
+                <p class="text-slate-600">AICTE Approved • NBA Accredited • AIU Approved</p>
+                <div class="pt-1 flex items-center justify-between text-blue-800 font-medium">
+                    <a href="https://www.glbimr.ac.in/" target="_blank" class="hover:underline flex items-center gap-1">
+                        <span>glbimr.ac.in</span> <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                    </a>
+                    <span>Est. 2007</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Center Chat Window -->
+        <main class="flex-1 flex flex-col bg-white sm:rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden relative">
+            
+            <!-- Mobile Quick Action Strip -->
+            <div class="lg:hidden bg-slate-50 border-b border-slate-200 px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0" id="mobileQuickStrip">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- Messages Container -->
+            <div id="chatMessages" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 chat-scroll bg-gradient-to-b from-slate-50/50 to-white">
+                <!-- Chat bubbles injected here -->
+            </div>
+
+            <!-- Typing Indicator -->
+            <div id="typingIndicator" class="hidden px-6 py-2 bg-white">
+                <div class="inline-flex items-center space-x-1.5 bg-slate-100 px-4 py-2.5 rounded-2xl rounded-bl-none border border-slate-200/70">
+                    <span class="w-2 h-2 bg-blue-800 rounded-full typing-dot"></span>
+                    <span class="w-2 h-2 bg-blue-800 rounded-full typing-dot"></span>
+                    <span class="w-2 h-2 bg-blue-800 rounded-full typing-dot"></span>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-3 sm:p-4 bg-white border-t border-slate-200/80 shrink-0">
+                <form id="chatForm" onsubmit="handleUserSubmit(event)" class="flex items-center gap-2">
+                    <button type="button" onclick="toggleQuickMenuModal()" class="lg:hidden p-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="All Quick Options">
+                        <i class="fa-solid fa-grid-2"></i>
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <input 
+                        type="text" 
+                        id="userInput" 
+                        placeholder="Ask about PGDM, eligibility, fees, or type 'Book Appointment' (English / Hinglish)..." 
+                        autocomplete="off"
+                        class="flex-1 bg-slate-100 focus:bg-white text-slate-800 placeholder-slate-400 text-sm rounded-xl px-4 py-3 border border-slate-200 focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20 outline-none transition"
+                    >
+                    <button 
+                        type="submit" 
+                        class="bg-blue-900 hover:bg-blue-800 active:scale-95 text-white font-medium px-4 sm:px-5 py-3 rounded-xl shadow-sm transition flex items-center gap-2"
+                    >
+                        <span class="hidden sm:inline text-sm">Send</span>
+                        <i class="fa-solid fa-paper-plane text-sm"></i>
+                    </button>
+                </form>
+                <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400 px-1">
+                    <span>Supports English & Hinglish queries • Privacy Protected</span>
+                    <span>Helpline: +91 8010081081</span>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal 1: Manage Bookings (View / Reschedule / Cancel) -->
+    <div id="bookingsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="px-5 py-4 bg-blue-950 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-regular fa-calendar-check text-amber-400"></i>
+                    <h3 class="font-semibold text-base">Appointment & Visit Manager</h3>
+                </div>
+                <button onclick="closeBookingsModal()" class="text-blue-200 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4 flex-1 chat-scroll" id="bookingsListContainer">
+                <!-- Bookings populated here -->
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
+                <button onclick="closeBookingsModal(); triggerQuickAction('Book an Appointment');" class="text-xs font-semibold text-blue-800 hover:underline">
+                    + Schedule New Appointment
+                </button>
+                <button onclick="closeBookingsModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold rounded-xl transition">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: Mobile All Quick Actions Modal -->
+    <div id="quickMenuModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white rounded-t-2xl sm:rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[80vh] flex flex-col">
+            <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 text-sm">GLBIMR Quick Options</h3>
+                <button onclick="toggleQuickMenuModal()" class="text-slate-400 hover:text-slate-700 p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-4 overflow-y-auto grid grid-cols-1 gap-2" id="modalQuickGrid">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification (Replaces alert()) -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 border border-slate-700">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toastMessage">Notification</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * GLBIMR SMART ASSISTANT - CORE APPLICATION LOGIC
+         * Implements Official Knowledge Base, Appointment Booking Workflow,
+         * Real-time Slot Availability Simulation, Rescheduling/Cancellation, and Student Enquiry Capture.
+         */
+
+        // ==========================================
+        // 1. INSTITUTE KNOWLEDGE BASE & QUICK OPTIONS
+        // ==========================================
+        const QUICK_ACTIONS = [
+            { id: 1, label: "About GLBIMR", icon: "fa-building-columns" },
+            { id: 2, label: "Explore PGDM Programme", icon: "fa-graduation-cap" },
+            { id: 3, label: "Specializations", icon: "fa-layer-group" },
+            { id: 4, label: "Admission Process", icon: "fa-list-check" },
+            { id: 5, label: "Eligibility Criteria", icon: "fa-user-check" },
+            { id: 6, label: "Fees & Scholarships", icon: "fa-award" },
+            { id: 7, label: "Placement Information", icon: "fa-briefcase" },
+            { id: 8, label: "Campus Facilities", icon: "fa-school" },
+            { id: 9, label: "Book an Appointment", icon: "fa-calendar-plus", highlight: true },
+            { id: 10, label: "Schedule a Campus Visit", icon: "fa-location-dot", highlight: true },
+            { id: 11, label: "Talk to Admission Counsellor", icon: "fa-headset" },
+            { id: 12, label: "Contact Information", icon: "fa-phone-volume" }
+        ];
+
+        const KNOWLEDGE_BASE = {
+            "about": {
+                title: "About GL Bajaj Institute of Management & Research (GLBIMR)",
+                content: `
+                    <p class="mb-2"><strong>GL Bajaj Institute of Management & Research (GLBIMR)</strong>, established in <strong>2007</strong>, is a premier management education institution located in Greater Noida.</p>
+                    <ul class="list-disc pl-5 space-y-1 text-slate-700">
+                        <li><strong>Approvals & Accreditations:</strong> Approved by <strong>AICTE</strong>, Accredited by <strong>NBA</strong>, and Approved by <strong>AIU</strong>.</li>
+                        <li><strong>Location:</strong> Plot No. 2, Knowledge Park III, Greater Noida, Gautam Buddha Nagar, Uttar Pradesh – 201306, India.</li>
+                        <li><strong>Academic Focus:</strong> Industry-aligned curriculum, corporate mentorship, live projects, and holistic leadership development.</li>
+                        <li><strong>Official Website:</strong> <a href="https://www.glbimr.ac.in/" target="_blank" class="text-blue-700 underline font-medium">https://www.glbimr.ac.in/</a></li>
+                    </ul>
+                `
+            },
+            "pgdm": {
+                title: "Post Graduate Diploma in Management (PGDM)",
+                content: `
+                    <p class="mb-2">GLBIMR offers a flagship <strong>2-Year Full-Time PGDM Programme</strong> designed to create industry-ready management professionals.</p>
+                    <ul class="list-disc pl-5 space-y-1 text-slate-700">
+                        <li><strong>Approvals:</strong> AICTE Approved, NBA Accredited & AIU Approved (equivalent to MBA).</li>
+                        <li><strong>Specialization Structure:</strong> Students can explore <strong>dual and major/minor specialization options</strong> according to institute policies.</li>
+                        <li><strong>Pedagogy:</strong> Case-based learning, corporate interactions, live projects, industry visits, certification opportunities, and summer internships.</li>
+                    </ul>
+                `
+            },
+            "specializations": {
+                title: "PGDM Specialization Areas",
+                content: `
+                    <p class="mb-2">Students at GLBIMR can choose from <strong>8 specialized management domains</strong> (with dual and major/minor options as per institute policy):</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 my-2">
+                        <div class="bg-blue-50/80 px-3 py-1.5 rounded-lg border border-blue-100 text-xs font-medium text-blue-950">1. Marketing Management</div>
+                        <div class="bg-blue-50/80 px-3 py-1.5 rounded-lg border border-blue-100 text-xs font-medium text-blue-950">2. Financial Management</div>
+                        <div class="bg-blue-50/80 px-3 py-1.5 rounded-lg border border-blue-100 text-xs font-medium text-blue-950">3. Human Resource Management</div>
+                        <div class="bg-blue-50/80 px-3 py-1.5 rounded-lg border border-blue-100 text-xs font-medium text-blue-950">4. Data Analytics Management</div>
+                        <div class="bg-blue-50/80 px-3 py-1.5 rounded-lg border border-blue-100 text-xs font-medium text-blue-950">5. Operations Management</div>
+                        <div class="bg-blue-50/80 px-3 py-1.5 rounded-lg border border-blue-100 text-xs font-medium text-blue-950">6. International Business Management</div>
+                        <div class="bg-blue-50/80 px-3 py-1.5 rounded-lg border border-blue-100 text-xs font-medium text-blue-950">7. Strategy & Consultancy Management</div>
+                        <div class="bg-blue-50/80 px-3 py-1.5 rounded-lg border border-blue-100 text-xs font-medium text-blue-950">8. Entrepreneurship Management</div>
+                    </div>
+                `
+            },
+            "admission": {
+                title: "Step-by-Step Admission Selection Process",
+                content: `
+                    <p class="mb-2">Admission to the 2-Year Full-Time PGDM programme follows a transparent 5-step selection process:</p>
+                    <ol class="list-decimal pl-5 space-y-1.5 text-slate-700">
+                        <li><strong>Submit Enquiry / Application:</strong> Complete the online or offline admission application form via <a href="https://www.glbimr.ac.in/" target="_blank" class="text-blue-700 underline">glbimr.ac.in</a>.</li>
+                        <li><strong>Academic Details:</strong> Provide verified academic records (10th, 12th, and Graduation marks).</li>
+                        <li><strong>Entrance Exam Scorecard:</strong> Submit a valid scorecard from <strong>CAT, MAT, XAT, CMAT, or ATMA</strong>.</li>
+                        <li><strong>GD & PI Round:</strong> Participate in the Group Discussion (GD) and Personal Interview (PI), as applicable.</li>
+                        <li><strong>Final Selection & Formalities:</strong> Complete document verification and admission formalities upon offer issuance.</li>
+                    </ol>
+                `
+            },
+            "eligibility": {
+                title: "PGDM Eligibility Criteria & Accepted Exams",
+                content: `
+                    <ul class="list-disc pl-5 space-y-1.5 text-slate-700">
+                        <li><strong>Academic Qualification:</strong> Bachelor's degree in any discipline from a recognized university.</li>
+                        <li><strong>Minimum Marks:</strong> Minimum <strong>50% aggregate marks</strong>, subject to the institute's current admission policy.</li>
+                        <li><strong>Final-Year Students:</strong> Final-year graduation students are eligible to apply, subject to completing their degree requirements within the stipulated timeline.</li>
+                        <li><strong>Accepted Entrance Exams:</strong> <strong>CAT, MAT, XAT, CMAT, or ATMA</strong>.</li>
+                    </ul>
+                    <p class="mt-2 text-xs text-slate-500"><em>Note: Would you like to share your academic profile for personalized guidance or book a counselling session?</em></p>
+                `
+            },
+            "fees": {
+                title: "Fees & Scholarship Opportunities",
+                content: `
+                    <p class="mb-2"><strong>Fee Structure & Instalments:</strong><br>For the latest officially published PGDM fee structure and approved instalment options, please connect directly with our Admission Office or book a counselling session so we can share the official fee brochure applicable to your intake.</p>
+                    <p class="mb-1"><strong>Scholarship Categories Available:</strong></p>
+                    <ul class="list-disc pl-5 space-y-1 text-slate-700">
+                        <li><strong>CAT / XAT Percentile-Based Scholarships</strong></li>
+                        <li><strong>MAT Score / Percentile-Based Scholarships</strong></li>
+                        <li><strong>CMAT Rank-Based Scholarships</strong></li>
+                        <li><strong>Academic-Performance-Based Scholarships</strong> (where applicable)</li>
+                    </ul>
+                    <p class="mt-2 text-xs text-slate-600">Scholarship amounts and conditions are subject to verification of official scorecards and current institute policy. Contact <strong>+91 8860333801</strong> or <strong>admissions@glbimr.org</strong> for exact eligibility slabs.</p>
+                `
+            },
+            "placements": {
+                title: "Placement Preparation & Corporate Interface",
+                content: `
+                    <p class="mb-2">GLBIMR has a dedicated Corporate Resource Centre (CRC) focused on career readiness and industry integration:</p>
+                    <ul class="list-disc pl-5 space-y-1 text-slate-700">
+                        <li><strong>Placement Readiness:</strong> Aptitude training, mock interviews, group discussion workshops, and soft-skills grooming.</li>
+                        <li><strong>Practical Exposure:</strong> Mandatory Summer Internships, live industry projects, corporate guest lectures, and industrial visits.</li>
+                        <li><strong>Value-Added Certifications:</strong> Industry-recognized certification modules to enhance employability.</li>
+                        <li><strong>Alumni Network:</strong> Active alumni mentorship across diverse corporate sectors.</li>
+                    </ul>
+                    <p class="mt-2 text-xs text-slate-600">For the latest official placement report and recruiter list, visit <a href="https://www.glbimr.ac.in/" target="_blank" class="text-blue-700 underline">glbimr.ac.in</a> or speak with our counsellor.</p>
+                `
+            },
+            "campus": {
+                title: "Campus Infrastructure & Student Life",
+                content: `
+                    <p class="mb-2">Located in the educational hub of <strong>Knowledge Park III, Greater Noida</strong>, the GLBIMR campus offers a modern learning environment:</p>
+                    <ul class="list-disc pl-5 space-y-1 text-slate-700">
+                        <li><strong>Academic Infrastructure:</strong> ICT-enabled smart classrooms, modern auditorium, seminar halls, and well-stocked digital & physical library.</li>
+                        <li><strong>Student Activities:</strong> Cultural clubs, management fests, corporate conclaves, sports facilities, and entrepreneurship cells.</li>
+                        <li><strong>International Exposure:</strong> Global academic collaborations and international immersion opportunities as per programme structure.</li>
+                    </ul>
+                    <p class="mt-2 text-xs text-blue-800 font-medium">Want to experience the campus in person? Click "Schedule a Campus Visit" below!</p>
+                `
+            },
+            "contact": {
+                title: "Official Contact Information",
+                content: `
+                    <div class="space-y-2 text-slate-700">
+                        <p><strong>Admission Enquiry Helplines:</strong><br>
+                        <i class="fa-solid fa-phone text-blue-700 mr-1.5"></i> <a href="tel:+918860333801" class="text-blue-800 font-medium">+91 8860333801</a> | <a href="tel:+917835005154" class="text-blue-800 font-medium">+91 7835005154</a></p>
+                        <p><strong>General Helpline:</strong><br>
+                        <i class="fa-solid fa-headset text-blue-700 mr-1.5"></i> <a href="tel:+918010081081" class="text-blue-800 font-medium">+91 8010081081</a></p>
+                        <p><strong>Official Admission Email:</strong><br>
+                        <i class="fa-solid fa-envelope text-blue-700 mr-1.5"></i> <a href="mailto:admissions@glbimr.org" class="text-blue-800 font-medium">admissions@glbimr.org</a></p>
+                        <p><strong>Campus Address:</strong><br>
+                        <i class="fa-solid fa-location-dot text-blue-700 mr-1.5"></i> Plot No. 2, Knowledge Park III, Greater Noida, Gautam Buddha Nagar, Uttar Pradesh – 201306, India.</p>
+                        <p><strong>Website:</strong> <a href="https://www.glbimr.ac.in/" target="_blank" class="text-blue-700 underline">https://www.glbimr.ac.in/</a></p>
+                    </div>
+                `
+            }
+        };
+
+        // ==========================================
+        // 2. APPLICATION STATE & STORAGE
+        // ==========================================
+        let appState = {
+            mode: "CHAT", // CHAT | BOOKING_STEP | ENQUIRY_STEP | RESCHEDULE_SELECT | CANCEL_VERIFY
+            bookingStep: 0,
+            bookingDraft: {},
+            enquiryStep: 0,
+            enquiryDraft: {},
+            rescheduleTargetId: null,
+            // Simulated real-time booked slots database (Date_Time -> BookingID) for double-booking prevention
+            bookedSlots: {},
+            // Confirmed appointments stored in localStorage
+            appointments: []
+        };
+
+        // Standard daily counsellor / campus slots
+        const STANDARD_SLOTS = [
+            "10:30 AM",
+            "11:30 AM",
+            "12:30 PM",
+            "02:30 PM",
+            "03:30 PM",
+            "04:30 PM"
+        ];
+
+        // Load saved appointments from localStorage safely
+        function loadSavedData() {
+            try {
+                const saved = localStorage.getItem("glbimr_appointments_v1");
+                if (saved) {
+                    appState.appointments = JSON.parse(saved);
+                    appState.appointments.forEach(apt => {
+                        if (apt.status === "Confirmed") {
+                            appState.bookedSlots[`${apt.date}_${apt.time}`] = apt.id;
+                        }
+                    });
+                }
+            } catch (e) {
+                console.warn("Storage access limited:", e);
+            }
+            updateBookingBadge();
+        }
+
+        function saveAppointments() {
+            try {
+                localStorage.setItem("glbimr_appointments_v1", JSON.stringify(appState.appointments));
+            } catch (e) {
+                console.warn("Could not persist to localStorage:", e);
+            }
+            updateBookingBadge();
+        }
+
+        function updateBookingBadge() {
+            const activeCount = appState.appointments.filter(a => a.status === "Confirmed").length;
+            document.getElementById("bookingBadge").textContent = activeCount;
+        }
+
+        // ==========================================
+        // 3. UI RENDERING HELPERS
+        // ==========================================
+        function initUI() {
+            renderQuickActions();
+            loadSavedData();
+            startWelcomeConversation();
+        }
+
+        function renderQuickActions() {
+            const sidebarContainer = document.getElementById("sidebarQuickActions");
+            const mobileStrip = document.getElementById("mobileQuickStrip");
+            const modalGrid = document.getElementById("modalQuickGrid");
+
+            sidebarContainer.innerHTML = "";
+            mobileStrip.innerHTML = "";
+            modalGrid.innerHTML = "";
+
+            QUICK_ACTIONS.forEach(action => {
+                // Sidebar button
+                const btn = document.createElement("button");
+                btn.className = `w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2.5 transition ${
+                    action.highlight 
+                    ? "bg-blue-900 text-white hover:bg-blue-800 shadow-xs" 
+                    : "text-slate-700 hover:bg-slate-100"
+                }`;
+                btn.innerHTML = `
+                    <span class="w-6 h-6 rounded-lg flex items-center justify-center ${action.highlight ? "bg-amber-500 text-blue-950" : "bg-blue-50 text-blue-800"}">
+                        <i class="fa-solid ${action.icon} text-[11px]"></i>
+                    </span>
+                    <span class="truncate">${action.id}. ${action.label}</span>
+                `;
+                btn.onclick = () => triggerQuickAction(action.label);
+                sidebarContainer.appendChild(btn);
+
+                // Mobile horizontal chip
+                const chip = document.createElement("button");
+                chip.className = `shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+                    action.highlight
+                    ? "bg-blue-900 text-white border-blue-900"
+                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                }`;
+                chip.textContent = action.label;
+                chip.onclick = () => triggerQuickAction(action.label);
+                mobileStrip.appendChild(chip);
+
+                // Mobile modal button
+                const mBtn = document.createElement("button");
+                mBtn.className = "w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium bg-slate-50 hover:bg-blue-50 text-slate-800 flex items-center gap-3 border border-slate-200/70";
+                mBtn.innerHTML = `<i class="fa-solid ${action.icon} text-blue-800 w-4"></i> <span>${action.id}. ${action.label}</span>`;
+                mBtn.onclick = () => {
+                    toggleQuickMenuModal();
+                    triggerQuickAction(action.label);
+                };
+                modalGrid.appendChild(mBtn);
+            });
+        }
+
+        function startWelcomeConversation() {
+            const chatBox = document.getElementById("chatMessages");
+            chatBox.innerHTML = "";
+            appState.mode = "CHAT";
+            appState.bookingStep = 0;
+            appState.enquiryStep = 0;
+
+            const welcomeHTML = `
+                <p class="font-semibold text-blue-950 mb-1">Hello! Welcome to GL Bajaj Institute of Management & Research (GLBIMR).</p>
+                <p class="text-slate-700 mb-3">I'm <strong>GLBIMR Smart Assistant</strong>, your virtual guide.<br>How may I help you today?</p>
+                <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Quick-Action Options:</div>
+                <div class="flex flex-wrap gap-1.5">
+                    ${QUICK_ACTIONS.map(a => `
+                        <button onclick="triggerQuickAction('${a.label}')" class="text-left px-2.5 py-1.5 rounded-lg text-xs font-medium transition border ${
+                            a.highlight 
+                            ? "bg-blue-900 text-white border-blue-900 hover:bg-blue-800" 
+                            : "bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-900 border-slate-200"
+                        }">
+                            ${a.id}. ${a.label}
+                        </button>
+                    `).join("")}
+                </div>
+            `;
+            appendBotMessage(welcomeHTML);
+        }
+
+        function resetConversation() {
+            startWelcomeConversation();
+            showToast("Conversation restarted");
+        }
+
+        function appendUserMessage(text) {
+            const chatBox = document.getElementById("chatMessages");
+            const wrapper = document.createElement("div");
+            wrapper.className = "flex justify-end msg-animate";
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            wrapper.innerHTML = `
+                <div class="max-w-[85%] sm:max-w-[75%]">
+                    <div class="bg-blue-900 text-white px-4 py-3 rounded-2xl rounded-br-none shadow-xs text-sm leading-relaxed">
+                        ${escapeHTML(text)}
+                    </div>
+                    <div class="text-[10px] text-slate-400 text-right mt-1 pr-1">${time}</div>
+                </div>
+            `;
+            chatBox.appendChild(wrapper);
+            scrollToBottom();
+        }
+
+        function appendBotMessage(htmlContent, interactiveChips = []) {
+            const chatBox = document.getElementById("chatMessages");
+            const wrapper = document.createElement("div");
+            wrapper.className = "flex items-start gap-2.5 msg-animate";
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            let chipsHTML = "";
+            if (interactiveChips && interactiveChips.length > 0) {
+                chipsHTML = `
+                    <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap gap-1.5">
+                        ${interactiveChips.map(chip => `
+                            <button onclick="handleChipClick('${escapeAttr(chip.value || chip.label)}')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-blue-50 hover:bg-blue-900 text-blue-900 hover:text-white border border-blue-200 transition">
+                                ${chip.label}
+                            </button>
+                        `).join("")}
+                    </div>
+                `;
+            }
+
+            wrapper.innerHTML = `
+                <div class="w-8 h-8 rounded-xl bg-blue-950 text-amber-400 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5 shadow-xs">
+                    GL
+                </div>
+                <div class="max-w-[88%] sm:max-w-[78%]">
+                    <div class="bg-white border border-slate-200/90 text-slate-800 px-4 py-3.5 rounded-2xl rounded-tl-none shadow-xs text-sm leading-relaxed">
+                        ${htmlContent}
+                        ${chipsHTML}
+                    </div>
+                    <div class="text-[10px] text-slate-400 mt-1 pl-1">GLBIMR Smart Assistant • ${time}</div>
+                </div>
+            `;
+            chatBox.appendChild(wrapper);
+            scrollToBottom();
+        }
+
+        function showTypingAndReply(callback, delay = 450) {
+            const indicator = document.getElementById("typingIndicator");
+            indicator.classList.remove("hidden");
+            scrollToBottom();
+            setTimeout(() => {
+                indicator.classList.add("hidden");
+                callback();
+            }, delay);
+        }
+
+        function scrollToBottom() {
+            const chatBox = document.getElementById("chatMessages");
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // ==========================================
+        // 4. USER INPUT & INTENT ROUTING
+        // ==========================================
+        function handleUserSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById("userInput");
+            const text = input.value.trim();
+            if (!text) return;
+
+            input.value = "";
+            appendUserMessage(text);
+            processUserMessage(text);
+        }
+
+        function triggerQuickAction(label) {
+            appendUserMessage(label);
+            processUserMessage(label);
+        }
+
+        function handleChipClick(value) {
+            appendUserMessage(value);
+            processUserMessage(value);
+        }
+
+        function processUserMessage(rawText) {
+            const text = rawText.trim();
+            const lower = text.toLowerCase();
+
+            // Allow user to cancel any active multi-step workflow
+            if (appState.mode !== "CHAT" && (lower === "cancel" || lower === "exit" || lower === "stop" || lower === "main menu")) {
+                appState.mode = "CHAT";
+                appState.bookingStep = 0;
+                appState.enquiryStep = 0;
+                showTypingAndReply(() => {
+                    appendBotMessage("No problem! I have exited the current form. How else can I assist you today?", [
+                        { label: "Explore PGDM Programme" },
+                        { label: "Book an Appointment" },
+                        { label: "Contact Information" }
+                    ]);
+                });
+                return;
+            }
+
+            // Route based on active workflow state
+            if (appState.mode === "BOOKING_STEP") {
+                handleBookingWorkflow(text);
+                return;
+            }
+
+            if (appState.mode === "ENQUIRY_STEP") {
+                handleEnquiryWorkflow(text);
+                return;
+            }
+
+            if (appState.mode === "RESCHEDULE_STEP") {
+                handleRescheduleWorkflow(text);
+                return;
+            }
+
+            // Standard NLU / Intent Detection (Supports English & Hinglish)
+            showTypingAndReply(() => {
+                // 1. Appointment / Campus Visit / Callback Booking
+                if (
+                    lower.includes("book") || lower.includes("appointment") ||
+                    lower.includes("campus visit") || lower.includes("visit") ||
+                    lower.includes("callback") || lower.includes("call back") ||
+                    lower.includes("counsellor") || lower.includes("counselor") ||
+                    lower.includes("milna") || lower.includes("slot") ||
+                    text === "9" || text === "10" || text === "11"
+                ) {
+                    let preselectedType = null;
+                    if (lower.includes("campus visit") || text === "10") preselectedType = "Campus Visit Appointment";
+                    else if (lower.includes("callback") || lower.includes("call back")) preselectedType = "Callback Request from Admission Counsellor";
+                    else if (lower.includes("counsellor") || text === "11") preselectedType = "Admission Counselling Appointment";
+
+                    startBookingWorkflow(preselectedType);
+                    return;
+                }
+
+                // 2. Reschedule / Cancel / View Booking
+                if (lower.includes("reschedule") || lower.includes("cancel booking") || lower.includes("my booking") || lower.includes("my appointment")) {
+                    if (appState.appointments.length === 0) {
+                        appendBotMessage("You don't have any scheduled appointments on this device yet. Would you like to book a new appointment or campus visit?", [
+                            { label: "Book an Appointment" },
+                            { label: "Schedule a Campus Visit" }
+                        ]);
+                    } else {
+                        openBookingsModal();
+                        appendBotMessage("I have opened your **Appointment & Visit Manager** where you can view, reschedule, or cancel your bookings after verifying your contact details.");
+                    }
+                    return;
+                }
+
+                // 3. Student Eligibility Assessment / Enquiry
+                if (lower.includes("assess") || lower.includes("profile") || lower.includes("admission enquiry") || lower.includes("enquire")) {
+                    startEnquiryWorkflow();
+                    return;
+                }
+
+                // 4. Knowledge Base Matching (English + Hinglish keywords)
+                if (lower.includes("about") || lower.includes("glbimr") || lower.includes("institute") || lower.includes("kya hai") || text === "1") {
+                    sendKBResponse("about");
+                } else if (lower.includes("specialization") || lower.includes("branch") || lower.includes("stream") || lower.includes("major") || text === "3") {
+                    sendKBResponse("specializations");
+                } else if (lower.includes("pgdm") || lower.includes("course") || lower.includes("programme") || lower.includes("program") || lower.includes("mba") || text === "2") {
+                    sendKBResponse("pgdm");
+                } else if (lower.includes("process") || lower.includes("selection") || lower.includes("how to apply") || lower.includes("kaise") || text === "4") {
+                    sendKBResponse("admission");
+                } else if (lower.includes("eligib") || lower.includes("criteria") || lower.includes("percent") || lower.includes("cat") || lower.includes("mat") || lower.includes("xat") || lower.includes("cmat") || lower.includes("atma") || text === "5") {
+                    sendKBResponse("eligibility");
+                } else if (lower.includes("fee") || lower.includes("scholarship") || lower.includes("cost") || lower.includes("kitna") || text === "6") {
+                    sendKBResponse("fees");
+                } else if (lower.includes("placement") || lower.includes("package") || lower.includes("job") || lower.includes("recruit") || lower.includes("internship") || text === "7") {
+                    sendKBResponse("placements");
+                } else if (lower.includes("campus") || lower.includes("facilit") || lower.includes("hostel") || lower.includes("library") || lower.includes("infrastructure") || text === "8") {
+                    sendKBResponse("campus");
+                } else if (lower.includes("contact") || lower.includes("phone") || lower.includes("number") || lower.includes("email") || lower.includes("address") || lower.includes("location") || text === "12") {
+                    sendKBResponse("contact");
+                } else if (lower.includes("hi") || lower.includes("hello") || lower.includes("namaste") || lower.includes("hey")) {
+                    appendBotMessage("Namaste & Hello! Welcome to GLBIMR. How can I assist you with your PGDM admission journey today?", [
+                        { label: "Explore PGDM Programme" },
+                        { label: "Eligibility Criteria" },
+                        { label: "Book an Appointment" },
+                        { label: "Schedule a Campus Visit" }
+                    ]);
+                } else {
+                    // Human Handover for unverified/specific queries
+                    appendBotMessage(`
+                        <p class="mb-2">Thank you for your question! To ensure you receive 100% accurate and verified information regarding this specific query, I would be happy to connect you with our <strong>Admission Department</strong>.</p>
+                        <p class="mb-2 text-slate-700">You can reach our counsellors directly at <strong>+91 8860333801</strong> / <strong>+91 7835005154</strong> or email <strong>admissions@glbimr.org</strong>.</p>
+                        <p class="text-xs text-slate-600">Alternatively, would you like me to arrange a callback or submit an official enquiry to the team?</p>
+                    `, [
+                        { label: "Request a Callback" },
+                        { label: "Submit Admission Enquiry" },
+                        { label: "Contact Information" }
+                    ]);
+                }
+            });
+        }
+
+        function sendKBResponse(key) {
+            const item = KNOWLEDGE_BASE[key];
+            appendBotMessage(`
+                <h4 class="font-bold text-blue-950 mb-1.5 text-sm">${item.title}</h4>
+                <div class="text-sm">${item.content}</div>
+            `, [
+                { label: "Book an Appointment" },
+                { label: "Schedule a Campus Visit" },
+                { label: "Eligibility Criteria" }
+            ]);
+        }
+
+        // ==========================================
+        // 5. APPOINTMENT BOOKING WORKFLOW (STEPS 1–5)
+        // ==========================================
+        function startBookingWorkflow(preselectedType = null) {
+            appState.mode = "BOOKING_STEP";
+            appState.bookingDraft = {
+                type: preselectedType || "",
+                name: "",
+                mobile: "",
+                email: "",
+                city: "",
+                programme: "PGDM (2 Years Full-Time)",
+                date: "",
+                time: "",
+                meetingMode: "",
+                notes: ""
+            };
+
+            if (!preselectedType) {
+                appState.bookingStep = 1;
+                appendBotMessage(`
+                    <p class="font-semibold text-blue-950 mb-1">Appointment & Visit Scheduling Assistant</p>
+                    <p>How can we assist you today? Would you like to book an <strong>admission counselling session</strong>, schedule a <strong>campus visit</strong>, or request a <strong>callback</strong>?</p>
+                `, [
+                    { label: "Admission Counselling Appointment" },
+                    { label: "Campus Visit Appointment" },
+                    { label: "Course Information Session" },
+                    { label: "Callback Request" }
+                ]);
+            } else {
+                appState.bookingStep = 2;
+                appendBotMessage(`
+                    <p class="font-semibold text-blue-950 mb-1">Scheduling: ${preselectedType}</p>
+                    <p>I'd be delighted to arrange that for you! Please enter your <strong>Full Name</strong> to begin.</p>
+                    <p class="text-[11px] text-slate-400 mt-1">(Type 'cancel' anytime to return to the main menu)</p>
+                `);
+            }
+        }
+
+        function handleBookingWorkflow(input) {
+            showTypingAndReply(() => {
+                const draft = appState.bookingDraft;
+
+                switch (appState.bookingStep) {
+                    case 1: // Appointment Type
+                        draft.type = input;
+                        appState.bookingStep = 2;
+                        appendBotMessage(`Great! Let's schedule your <strong>${escapeHTML(draft.type)}</strong>.<br>Please share your <strong>Full Name</strong>:`);
+                        break;
+
+                    case 2: // Full Name
+                        if (input.length < 2) {
+                            appendBotMessage("Please enter a valid <strong>Full Name</strong>:");
+                            return;
+                        }
+                        draft.name = input;
+                        appState.bookingStep = 3;
+                        appendBotMessage(`Thank you, <strong>${escapeHTML(draft.name)}</strong>. Please enter your <strong>10-digit Mobile Number</strong> (for booking confirmation & reminders):`);
+                        break;
+
+                    case 3: // Mobile Number
+                        const cleanPhone = input.replace(/\D/g, "");
+                        if (cleanPhone.length < 10) {
+                            appendBotMessage("Please enter a valid <strong>10-digit Mobile Number</strong> (e.g., 9876543210):");
+                            return;
+                        }
+                        draft.mobile = input;
+                        appState.bookingStep = 4;
+                        appendBotMessage("Please provide your <strong>Email Address</strong>:");
+                        break;
+
+                    case 4: // Email Address
+                        if (!input.includes("@") || !input.includes(".")) {
+                            appendBotMessage("That doesn't look like a valid email. Please enter a valid <strong>Email Address</strong>:");
+                            return;
+                        }
+                        draft.email = input;
+                        appState.bookingStep = 5;
+                        appendBotMessage("Which <strong>City</strong> are you currently located in?");
+                        break;
+
+                    case 5: // Current City
+                        draft.city = input;
+                        appState.bookingStep = 6;
+                        appendBotMessage("Which <strong>Programme / Specialization</strong> are you most interested in?", [
+                            { label: "PGDM - General / Undecided" },
+                            { label: "PGDM - Marketing Management" },
+                            { label: "PGDM - Financial Management" },
+                            { label: "PGDM - Data Analytics" },
+                            { label: "PGDM - HR / Operations / IB" }
+                        ]);
+                        break;
+
+                    case 6: // Programme of Interest
+                        draft.programme = input;
+                        appState.bookingStep = 7;
+                        // Generate next 3 valid dates (excluding Sundays)
+                        const suggestedDates = getUpcomingWorkingDates(3);
+                        appendBotMessage(`Please select or type your <strong>Preferred Date</strong> (YYYY-MM-DD):`, suggestedDates.map(d => ({ label: d })));
+                        break;
+
+                    case 7: // Preferred Date -> Check Real-Time Availability
+                        if (!isValidFutureDate(input)) {
+                            const suggestedDates = getUpcomingWorkingDates(3);
+                            appendBotMessage("Please choose a valid upcoming working date (YYYY-MM-DD), e.g.:", suggestedDates.map(d => ({ label: d })));
+                            return;
+                        }
+                        draft.date = input;
+                        appState.bookingStep = 8;
+
+                        // Check available slots in connected calendar simulation
+                        const availableSlots = STANDARD_SLOTS.filter(slot => !appState.bookedSlots[`${draft.date}_${slot}`]);
+                        if (availableSlots.length === 0) {
+                            appState.bookingStep = 7;
+                            appendBotMessage(`All slots on <strong>${draft.date}</strong> are currently booked. Please select an alternative date:`);
+                        } else {
+                            appendBotMessage(`
+                                <p class="mb-1"><i class="fa-regular fa-calendar-check text-emerald-600 mr-1"></i> Checking GLBIMR Counsellor Calendar for <strong>${draft.date}</strong>...</p>
+                                <p>The following time slots are currently <strong>available</strong>. Please select your preferred time:</p>
+                            `, availableSlots.map(s => ({ label: s })));
+                        }
+                        break;
+
+                    case 8: // Preferred Time -> Verify Availability & Double-Booking Prevention
+                        const chosenSlot = STANDARD_SLOTS.find(s => s.toLowerCase() === input.toLowerCase()) || input;
+                        if (appState.bookedSlots[`${draft.date}_${chosenSlot}`]) {
+                            const altSlots = STANDARD_SLOTS.filter(slot => !appState.bookedSlots[`${draft.date}_${slot}`]);
+                            appendBotMessage(`Sorry, <strong>${escapeHTML(chosenSlot)}</strong> on ${draft.date} was just reserved. Please select one of these available slots:`, altSlots.map(s => ({ label: s })));
+                            return;
+                        }
+                        draft.time = chosenSlot;
+                        appState.bookingStep = 9;
+
+                        if (draft.type.toLowerCase().includes("campus visit")) {
+                            draft.meetingMode = "Offline (GLBIMR Campus, Greater Noida)";
+                            appState.bookingStep = 10;
+                            appendBotMessage("Do you have any <strong>additional questions or specific requirements</strong> for your campus visit? (Or click 'None')", [
+                                { label: "None" },
+                                { label: "Hostel & Campus Tour" },
+                                { label: "Scholarship Discussion" }
+                            ]);
+                        } else {
+                            appendBotMessage("Please choose your <strong>Preferred Meeting Mode</strong>:", [
+                                { label: "Online (Video / Phone Call)" },
+                                { label: "Offline (At GLBIMR Campus)" }
+                            ]);
+                        }
+                        break;
+
+                    case 9: // Meeting Mode
+                        draft.meetingMode = input;
+                        appState.bookingStep = 10;
+                        appendBotMessage("Any <strong>additional questions or specific topics</strong> you would like our counsellor to prepare for?", [
+                            { label: "None" },
+                            { label: "Fees & Scholarship Details" },
+                            { label: "PGDM Specializations & Placements" }
+                        ]);
+                        break;
+
+                    case 10: // Notes -> Display Summary & Request Confirmation (STEP 4 of Workflow)
+                        draft.notes = input;
+                        appState.bookingStep = 11;
+                        appendBotMessage(`
+                            <p class="font-bold text-blue-950 mb-2">Please Review & Confirm Your Appointment Details:</p>
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs space-y-1.5 text-slate-700">
+                                <div><span class="font-semibold text-slate-900">Name:</span> ${escapeHTML(draft.name)}</div>
+                                <div><span class="font-semibold text-slate-900">Contact Number:</span> ${escapeHTML(draft.mobile)}</div>
+                                <div><span class="font-semibold text-slate-900">Email:</span> ${escapeHTML(draft.email)}</div>
+                                <div><span class="font-semibold text-slate-900">City:</span> ${escapeHTML(draft.city)}</div>
+                                <div><span class="font-semibold text-slate-900">Appointment Type:</span> ${escapeHTML(draft.type)}</div>
+                                <div><span class="font-semibold text-slate-900">Programme:</span> ${escapeHTML(draft.programme)}</div>
+                                <div><span class="font-semibold text-slate-900">Preferred Date:</span> ${escapeHTML(draft.date)}</div>
+                                <div><span class="font-semibold text-slate-900">Preferred Time:</span> ${escapeHTML(draft.time)}</div>
+                                <div><span class="font-semibold text-slate-900">Meeting Mode:</span> ${escapeHTML(draft.meetingMode)}</div>
+                                <div><span class="font-semibold text-slate-900">Notes:</span> ${escapeHTML(draft.notes)}</div>
+                            </div>
+                            <p class="mt-2.5 text-xs text-slate-600">By confirming, you consent to GLBIMR storing these details to schedule your session and send confirmation alerts.</p>
+                        `, [
+                            { label: "Confirm Booking" },
+                            { label: "Cancel" }
+                        ]);
+                        break;
+
+                    case 11: // Final Confirmation -> Create Booking (STEP 5 of Workflow)
+                        if (input.toLowerCase().includes("confirm")) {
+                            // Double check slot lock before finalizing
+                            if (appState.bookedSlots[`${draft.date}_${draft.time}`]) {
+                                appState.bookingStep = 8;
+                                const altSlots = STANDARD_SLOTS.filter(slot => !appState.bookedSlots[`${draft.date}_${slot}`]);
+                                appendBotMessage("That slot was just taken! Please pick another available time:", altSlots.map(s => ({ label: s })));
+                                return;
+                            }
+
+                            const bookingId = "GLB-" + Math.floor(100000 + Math.random() * 900000);
+                            const newAppointment = {
+                                id: bookingId,
+                                ...draft,
+                                status: "Confirmed",
+                                createdAt: new Date().toISOString()
+                            };
+
+                            appState.appointments.push(newAppointment);
+                            appState.bookedSlots[`${draft.date}_${draft.time}`] = bookingId;
+                            saveAppointments();
+
+                            appState.mode = "CHAT";
+                            appState.bookingStep = 0;
+
+                            const isOffline = draft.meetingMode.toLowerCase().includes("offline") || draft.type.toLowerCase().includes("campus");
+                            const instructions = isOffline
+                                ? `<strong>Campus Venue:</strong> GL Bajaj Institute of Management & Research, Plot No. 2, Knowledge Park III, Greater Noida, Uttar Pradesh – 201306. Please carry a valid photo ID at the reception gate.`
+                                : `<strong>Online Instructions:</strong> A calendar invite and meeting link/callback notification has been dispatched to <strong>${escapeHTML(draft.email)}</strong> and <strong>${escapeHTML(draft.mobile)}</strong>.`;
+
+                            appendBotMessage(`
+                                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 mb-2.5">
+                                    <div class="flex items-center gap-2 text-emerald-800 font-bold text-sm mb-1">
+                                        <i class="fa-solid fa-circle-check"></i> Appointment Confirmed!
+                                    </div>
+                                    <div class="text-xs text-emerald-900 space-y-1">
+                                        <p><strong>Booking Reference ID:</strong> <span class="font-mono bg-white px-2 py-0.5 rounded border border-emerald-200 font-bold">${bookingId}</span></p>
+                                        <p><strong>Date & Time:</strong> ${escapeHTML(draft.date)} at ${escapeHTML(draft.time)}</p>
+                                        <p><strong>Type:</strong> ${escapeHTML(draft.type)} (${escapeHTML(draft.meetingMode)})</p>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-slate-700 mb-2">${instructions}</p>
+                                <p class="text-xs text-slate-500">You can view, reschedule, or cancel this booking anytime using the <strong>"My Bookings"</strong> button at the top.</p>
+                            `, [
+                                { label: "Explore PGDM Programme" },
+                                { label: "Admission Process" }
+                            ]);
+                            showToast(`Booking Confirmed: ${bookingId}`);
+                        } else {
+                            appState.mode = "CHAT";
+                            appState.bookingStep = 0;
+                            appendBotMessage("Booking cancelled. Let me know if you'd like to schedule at another time or ask any questions!");
+                        }
+                        break;
+                }
+            });
+        }
+
+        // ==========================================
+        // 6. RESCHEDULING & CANCELLATION (STEP 6)
+        // ==========================================
+        function openBookingsModal() {
+            const modal = document.getElementById("bookingsModal");
+            const container = document.getElementById("bookingsListContainer");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+
+            if (appState.appointments.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-slate-500">
+                        <i class="fa-regular fa-calendar-xmark text-3xl text-slate-300 mb-2"></i>
+                        <p class="text-sm font-medium">No Appointments Found</p>
+                        <p class="text-xs mt-1">Book an admission counselling session or campus visit to see it here.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = appState.appointments.slice().reverse().map(apt => `
+                <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono text-xs font-bold bg-blue-100 text-blue-900 px-2.5 py-1 rounded-lg">${apt.id}</span>
+                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                            apt.status === "Confirmed" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
+                        }">${apt.status}</span>
+                    </div>
+                    <div class="text-xs text-slate-700 space-y-1">
+                        <p class="font-bold text-slate-900 text-sm">${escapeHTML(apt.type)}</p>
+                        <p><i class="fa-regular fa-user w-4 text-slate-400"></i> ${escapeHTML(apt.name)} (${escapeHTML(apt.mobile)})</p>
+                        <p><i class="fa-regular fa-clock w-4 text-slate-400"></i> <strong>${escapeHTML(apt.date)}</strong> at <strong>${escapeHTML(apt.time)}</strong></p>
+                        <p><i class="fa-solid fa-video w-4 text-slate-400"></i> ${escapeHTML(apt.meetingMode)}</p>
+                    </div>
+                    ${apt.status === "Confirmed" ? `
+                        <div class="pt-2 border-t border-slate-200 flex items-center gap-2">
+                            <button onclick="initiateRescheduleFromModal('${apt.id}')" class="flex-1 py-1.5 px-3 bg-white hover:bg-blue-50 text-blue-900 border border-blue-200 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-regular fa-pen-to-square mr-1"></i> Reschedule
+                            </button>
+                            <button onclick="initiateCancelFromModal('${apt.id}')" class="flex-1 py-1.5 px-3 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-regular fa-trash-can mr-1"></i> Cancel
+                            </button>
+                        </div>
+                    ` : ""}
+                </div>
+            `).join("");
+        }
+
+        function closeBookingsModal() {
+            const modal = document.getElementById("bookingsModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function initiateRescheduleFromModal(bookingId) {
+            closeBookingsModal();
+            const apt = appState.appointments.find(a => a.id === bookingId);
+            if (!apt) return;
+
+            appState.mode = "RESCHEDULE_STEP";
+            appState.rescheduleTargetId = bookingId;
+            appState.rescheduleAction = "RESCHEDULE";
+            appState.rescheduleSubStep = 1;
+
+            appendBotMessage(`
+                <p class="font-semibold text-blue-950 mb-1">Identity Verification Required</p>
+                <p>To reschedule booking <strong>${bookingId}</strong>, please enter your <strong>registered Mobile Number</strong> for verification:</p>
+            `);
+        }
+
+        function initiateCancelFromModal(bookingId) {
+            closeBookingsModal();
+            const apt = appState.appointments.find(a => a.id === bookingId);
+            if (!apt) return;
+
+            appState.mode = "RESCHEDULE_STEP";
+            appState.rescheduleTargetId = bookingId;
+            appState.rescheduleAction = "CANCEL";
+            appState.rescheduleSubStep = 1;
+
+            appendBotMessage(`
+                <p class="font-semibold text-rose-800 mb-1">Verify Cancellation Request</p>
+                <p>To cancel booking <strong>${bookingId}</strong>, please confirm your <strong>registered Mobile Number</strong>:</p>
+            `);
+        }
+
+        function handleRescheduleWorkflow(input) {
+            showTypingAndReply(() => {
+                const apt = appState.appointments.find(a => a.id === appState.rescheduleTargetId);
+                if (!apt) {
+                    appState.mode = "CHAT";
+                    appendBotMessage("Booking reference not found. How else can I assist you?");
+                    return;
+                }
+
+                if (appState.rescheduleSubStep === 1) {
+                    const enteredDigits = input.replace(/\D/g, "");
+                    const savedDigits = apt.mobile.replace(/\D/g, "");
+                    if (enteredDigits !== savedDigits) {
+                        appendBotMessage("The mobile number entered does not match our record for this booking ID. Please re-enter your registered mobile number (or type 'cancel'):");
+                        return;
+                    }
+
+                    if (appState.rescheduleAction === "CANCEL") {
+                        delete appState.bookedSlots[`${apt.date}_${apt.time}`];
+                        apt.status = "Cancelled";
+                        saveAppointments();
+                        appState.mode = "CHAT";
+                        appendBotMessage(`Your appointment <strong>${apt.id}</strong> (${apt.date} at ${apt.time}) has been <strong>cancelled</strong>, and the slot has been released. Would you like to book another slot later?`, [
+                            { label: "Book an Appointment" },
+                            { label: "Contact Information" }
+                        ]);
+                        showToast(`Booking ${apt.id} Cancelled`);
+                    } else {
+                        appState.rescheduleSubStep = 2;
+                        const suggestedDates = getUpcomingWorkingDates(3);
+                        appendBotMessage("Identity verified! Please select a <strong>new Date</strong> (YYYY-MM-DD) for your appointment:", suggestedDates.map(d => ({ label: d })));
+                    }
+                } else if (appState.rescheduleSubStep === 2) {
+                    if (!isValidFutureDate(input)) {
+                        appendBotMessage("Please provide a valid upcoming date (YYYY-MM-DD):");
+                        return;
+                    }
+                    appState.tempNewDate = input;
+                    appState.rescheduleSubStep = 3;
+                    const availableSlots = STANDARD_SLOTS.filter(slot => !appState.bookedSlots[`${input}_${slot}`]);
+                    appendBotMessage(`Available slots on <strong>${input}</strong>:`, availableSlots.map(s => ({ label: s })));
+                } else if (appState.rescheduleSubStep === 3) {
+                    const chosenSlot = STANDARD_SLOTS.find(s => s.toLowerCase() === input.toLowerCase()) || input;
+                    if (appState.bookedSlots[`${appState.tempNewDate}_${chosenSlot}`]) {
+                        appendBotMessage("That slot is unavailable. Please select another time:");
+                        return;
+                    }
+                    // Free old slot and lock new slot
+                    delete appState.bookedSlots[`${apt.date}_${apt.time}`];
+                    apt.date = appState.tempNewDate;
+                    apt.time = chosenSlot;
+                    appState.bookedSlots[`${apt.date}_${apt.time}`] = apt.id;
+                    saveAppointments();
+
+                    appState.mode = "CHAT";
+                    appendBotMessage(`
+                        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-950">
+                            <p class="font-bold mb-1"><i class="fa-solid fa-calendar-check text-blue-700 mr-1"></i> Appointment Rescheduled!</p>
+                            <p><strong>Booking ID:</strong> ${apt.id}</p>
+                            <p><strong>New Schedule:</strong> ${apt.date} at ${apt.time}</p>
+                        </div>
+                    `);
+                    showToast(`Rescheduled: ${apt.id}`);
+                }
+            });
+        }
+
+        // ==========================================
+        // 7. STUDENT ENQUIRY CAPTURE WORKFLOW
+        // ==========================================
+        function startEnquiryWorkflow() {
+            appState.mode = "ENQUIRY_STEP";
+            appState.enquiryStep = 1;
+            appState.enquiryDraft = {};
+            appendBotMessage(`
+                <p class="font-semibold text-blue-950 mb-1">Admission Guidance & Enquiry Form</p>
+                <p>I can record your academic profile and forward it to our Admission Counsellors for personalized guidance (subject to your consent).<br>Please enter your <strong>Full Name</strong>:</p>
+            `);
+        }
+
+        function handleEnquiryWorkflow(input) {
+            showTypingAndReply(() => {
+                const d = appState.enquiryDraft;
+                switch (appState.enquiryStep) {
+                    case 1:
+                        d.name = input;
+                        appState.enquiryStep = 2;
+                        appendBotMessage("Please enter your <strong>Mobile Number</strong>:");
+                        break;
+                    case 2:
+                        d.phone = input;
+                        appState.enquiryStep = 3;
+                        appendBotMessage("Please enter your <strong>Email Address</strong>:");
+                        break;
+                    case 3:
+                        d.email = input;
+                        appState.enquiryStep = 4;
+                        appendBotMessage("What is your <strong>Graduation Course & Percentage</strong> (or final-year status)?");
+                        break;
+                    case 4:
+                        d.graduation = input;
+                        appState.enquiryStep = 5;
+                        appendBotMessage("Which <strong>Entrance Exam (CAT/MAT/XAT/CMAT/ATMA)</strong> have you taken or plan to take, and what is your score/percentile?");
+                        break;
+                    case 5:
+                        d.exam = input;
+                        appState.enquiryStep = 6;
+                        appendBotMessage("Do you consent to GLBIMR storing your details and sharing them with our Admission Team so a counsellor can contact you?", [
+                            { label: "Yes, I Consent" },
+                            { label: "No, Cancel" }
+                        ]);
+                        break;
+                    case 6:
+                        appState.mode = "CHAT";
+                        if (input.toLowerCase().includes("yes")) {
+                            const refId = "ENQ-" + Math.floor(10000 + Math.random() * 90000);
+                            appendBotMessage(`
+                                <p class="font-semibold text-emerald-800 mb-1"><i class="fa-solid fa-check-circle mr-1"></i> Enquiry Logged (${refId})</p>
+                                <p class="text-xs text-slate-700 mb-2">Thank you, <strong>${escapeHTML(d.name)}</strong>! Your enquiry has been routed to the GLBIMR Admission Department. Please note that final admission is subject to official eligibility verification and GD/PI performance.</p>
+                                <p class="text-xs text-slate-600">Would you also like to book a direct slot with a counsellor right now?</p>
+                            `, [
+                                { label: "Book an Appointment" },
+                                { label: "Admission Process" }
+                            ]);
+                        } else {
+                            appendBotMessage("Understood. Your personal details have not been stored. Feel free to ask any general questions about GLBIMR!");
+                        }
+                        break;
+                }
+            });
+        }
+
+        // ==========================================
+        // 8. UTILITY FUNCTIONS
+        // ==========================================
+        function getUpcomingWorkingDates(count) {
+            const dates = [];
+            let current = new Date();
+            while (dates.length < count) {
+                current.setDate(current.getDate() + 1);
+                if (current.getDay() !== 0) { // Skip Sundays
+                    dates.push(current.toISOString().split("T")[0]);
+                }
+            }
+            return dates;
+        }
+
+        function isValidFutureDate(dateStr) {
+            const regex = /^\d{4}-\d{2}-\d{2}$/;
+            if (!regex.test(dateStr)) return false;
+            const parsed = new Date(dateStr + "T00:00:00");
+            if (isNaN(parsed.getTime())) return false;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            return parsed >= today;
+        }
+
+        function toggleQuickMenuModal() {
+            const modal = document.getElementById("quickMenuModal");
+            if (modal.classList.contains("hidden")) {
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+            } else {
+                modal.classList.add("hidden");
+                modal.classList.remove("flex");
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById("toastNotification");
+            document.getElementById("toastMessage").textContent = msg;
+            toast.classList.remove("translate-y-20", "opacity-0");
+            setTimeout(() => {
+                toast.classList.add("translate-y-20", "opacity-0");
+            }, 3200);
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement("div");
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function escapeAttr(str) {
+            return String(str).replace(/'/g, "\\'");
+        }
+
+        // Boot application on load
+        window.addEventListener("DOMContentLoaded", initUI);
+    </script>
+</body>
+</html>
